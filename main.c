@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <unistd.h>
 
 static void repl(void) {
   scheme* s = scheme_new();
@@ -10,18 +11,20 @@ static void repl(void) {
   char buf[65536];
   int pos = 0;
   int bal = 0;
+  int tty = isatty(0);
 
-  printf("embscheme v0.1 -- minimalist embeddable Scheme\n");
-  printf("Type (exit) to quit.\n\n");
+  if (tty) {
+    fprintf(stderr, "embscheme v0.1 -- minimalist embeddable Scheme\n");
+    fprintf(stderr, "Type (exit) to quit.\n\n");
+  }
 
   while (1) {
-    printf(bal <= 0 ? "> " : ". ");
+    if (tty) fprintf(stderr, bal <= 0 ? "> " : ". ");
     if (!fgets(buf + pos, sizeof(buf) - pos, stdin)) break;
 
-    int added = 0;
     for (char* p = buf + pos; *p; p++) {
-      if (*p == '(') { bal++; added++; }
-      if (*p == ')') { bal--; added++; }
+      if (*p == '(') bal++;
+      if (*p == ')') bal--;
     }
     pos += strlen(buf + pos);
 
@@ -33,14 +36,15 @@ static void repl(void) {
       if (c == ';') { while (buf[i] && buf[i] != '\n') i++; }
       else if (c != ' ' && c != '\t' && c != '\n') has_expr = 1;
     }
+
     scheme_val* result = NULL;
-    if (!has_expr) {
-      // skip - comment or blank line
-    } else if (scheme_eval(s, buf, &result) != 0) {
-      printf("error: %s\n", scheme_error(s));
-    } else {
-      scheme_write(s, result);
-      printf("\n");
+    if (has_expr) {
+      if (scheme_eval(s, buf, &result) != 0) {
+        printf("error: %s\n", scheme_error(s));
+      } else {
+        scheme_write(s, result);
+        printf("\n");
+      }
     }
 
     pos = 0;
@@ -48,12 +52,8 @@ static void repl(void) {
     buf[0] = '\0';
   }
 
-  if (pos > 0) {
-    scheme_val* result = NULL;
-    if (scheme_eval(s, buf, &result) == 0) {
-      scheme_write(s, result);
-      printf("\n");
-    }
+  if (pos > 0 && tty) {
+    fprintf(stderr, "\n");
   }
 
   scheme_free(s);

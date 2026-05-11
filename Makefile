@@ -12,6 +12,9 @@ main.o: main.c scheme.h
 scheme.o: scheme.c scheme.h
 	$(CC) $(CFLAGS) -c scheme.c
 
-.PHONY: clean
+.PHONY: clean test
 clean:
 	rm -f *.o scheme
+
+test: scheme
+	./test.sh
